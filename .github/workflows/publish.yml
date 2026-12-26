@@ -58,9 +58,16 @@ jobs:
           set -euo pipefail
           NEWEST=$(gh release list -R "$APP_REPO" --limit 1 --exclude-drafts \
             --json tagName --jq '.[0].tagName')
-          STABLE=$(gh release list -R "$APP_REPO" --limit 30 \
+          # The whole list, not the newest 30: 1.17.0 was the 33rd release
+          # after a long run of betas, was no longer found, and its files
+          # dropped off the site (every stable download answered 404).
+          STABLE=$(gh release list -R "$APP_REPO" --limit 1000 \
             --json tagName,isPrerelease,isDraft \
-            --jq '[.[] | select(.isPrerelease==false and .isDraft==false)][0].tagName')
+            --jq '[.[] | select(.isPrerelease==false and .isDraft==false)][0].tagName // ""')
+          if [ -z "$STABLE" ] || [ -z "$NEWEST" ]; then
+            echo "::error::no stable release (\"$STABLE\") or no newest release (\"$NEWEST\") found; refusing to deploy a site without them"
+            exit 1
+          fi
           TAGS=$(printf '%s\n' "$STABLE" "$NEWEST" | grep . | sort -u | tr '\n' ' ' | sed 's/ $//')
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
           echo "serving: $TAGS"
