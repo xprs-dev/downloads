@@ -91,7 +91,8 @@ jobs:
           } > site/index.html
           for tag in ${{ steps.tags.outputs.tags }}; do
             gh release download "$tag" -R "$APP_REPO" -D "site/$tag" \
-              -p '*-android-*.apk' -p '*-linux-x64.tar.gz' -p '*-setup.exe'
+              -p '*-android-*.apk' -p '*-linux-x64.tar.gz' -p '*-setup.exe' \
+              -p '*-termux-arm64.deb'
             ( cd "site/$tag" && sha256sum -- * > SHA256SUMS )
             {
               echo "<h2>$tag</h2><ul>"
